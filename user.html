@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>智能移动售卖与回收系统 - 最终完整版</title>
+    <style>
+        body { background-color: #0b0c10; color: #c5c6c7; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .phone-frame { width: 400px; height: 820px; background: #1f2833; border: 3px solid #66fcf1; border-radius: 40px; box-shadow: 0 0 30px rgba(102, 252, 241, 0.4); display: flex; flex-direction: column; padding: 20px; box-sizing: border-box; overflow: hidden; }
+        .header { text-align: center; font-size: 16px; font-weight: bold; color: #66fcf1; margin-bottom: 10px; }
+        .status-bar { background: rgba(0,0,0,0.3); border: 1px solid rgba(102, 252, 241, 0.3); border-radius: 10px; padding: 8px; font-size: 12px; display: flex; justify-content: space-between; }
+        .console-box { background: #0b0c10; border: 1px solid #45a29e; border-radius: 10px; height: 140px; overflow-y: auto; padding: 10px; font-family: monospace; font-size: 11px; color: #66fcf1; margin-bottom: 15px; }
+        .panel { flex: 1; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 15px; padding: 15px; overflow-y: auto; }
+        button { background: #1f2833; border: 1px solid #45a29e; color: #66fcf1; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: bold; margin: 3px 0; width: 100%; }
+        button:hover { background: #45a29e; color: #0b0c10; }
+        .highlight { color: #ff007f; font-weight: bold; }
+        .green { color: #66fcf1; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="phone-frame">
+    <div class="header" id="sys-title">>>> 智能移动售卖与回收系统 <<<</div>
+    <div class="status-bar">
+        <span>用户: <b id="ui-user" class="highlight">未登录</b></span>
+        <span>余额: <b id="ui-bal" class="green">0.0€</b></span>
+        <span>积分: <b id="ui-pts" class="green">0pts</b></span>
+    </div>
+    <div class="console-box" id="console-logs">[系统] 等待操作...</div>
+    <div class="panel" id="action-panel">
+        <h3>📱 主菜单</h3>
+        <button onclick="menuLogin()">1. 注册 / 登录</button>
+        <button onclick="menuRadar()">2. 雷达寻车与呼叫</button>
+        <button onclick="menuStore()">3. 线上商城</button>
+        <button onclick="menuProfile()">4. 个人中心</button>
+        <button onclick="menuRecycle()" style="background:#45a29e; color:#fff;">5. 扫码投递回收</button>
+        <button onclick="menuLang()">7. 系统语言设置</button>
+    </div>
+</div>
+
+<script>
+    // --- 核心逻辑变量 ---
+    let currentUser = { username: "", walletBalance: 0.0, carbonPoints: 0, recycledCount: 0, items: [] };
+    let carDistance = 150;
+    let currentCart = {};
+    let lang = 0; // 0:中文, 1:英文, 2:德语, 3:西语
+    
+    // I18N 数据
+    const I18N = [
+        [">>> 智能移动售卖与回收系统 <<<", ">>> Smart Mobile Vending & Recycling <<<", ">>> Intelligentes System <<<", ">>> Sistema Móvil de Venta <<<"],
+        ["已成功入账!", "Success!", "Erfolg!", "¡Éxito!"],
+        ["环保先锋", "Eco Pioneer", "Umwelt-Pionier", "Pionero Ecológico"]
+    ];
+
+    // --- 辅助函数 ---
+    function log(m) { let b = document.getElementById("console-logs"); b.innerHTML += m + "<br>"; b.scrollTop = b.scrollHeight; }
+    function update() { document.getElementById("ui-user").innerText = currentUser.username || "未登录"; document.getElementById("ui-bal").innerText = currentUser.walletBalance.toFixed(2) + "€"; document.getElementById("ui-pts").innerText = currentUser.carbonPoints + "pts"; }
+    function resetPanel() { document.getElementById("action-panel").innerHTML = `<h3>📱 主菜单</h3><button onclick="menuLogin()" style="width:100%">1. 注册/登录</button><button onclick="menuRadar()" style="width:100%">2. 雷达寻车</button><button onclick="menuStore()" style="width:100%">3. 线上商城</button><button onclick="menuProfile()" style="width:100%">4. 个人中心</button><button onclick="menuRecycle()" style="width:100%; background:#45a29e;">5. 智能回收</button><button onclick="menuLang()" style="width:100%">7. 语言设置</button>`; }
+
+    // --- 逻辑实现 ---
+    function menuLogin() {
+        let name = prompt("请输入用户名:");
+        if(!name) return;
+        currentUser = { username: name, walletBalance: 50.0, carbonPoints: 100, recycledCount: 0, items: [] };
+        update(); log("[Success] 欢迎: " + name);
+    }
+
+    function menuRadar() {
+        let panel = document.getElementById("action-panel");
+        panel.innerHTML = `<h3>📍 雷达</h3><p>距离: ${carDistance} 米</p>
+            ${carDistance > 0 ? `<button onclick="callCar()">呼叫小车</button>` : `<p class="green">小车已到达！</p>`}
+            <button onclick="resetPanel()">返回</button>`;
+    }
+    function callCar() {
+        if(Math.random() < 0.3) { alert("并发冲突，请排队！"); return; }
+        carDistance = 0; log("[导航] 小车已就位。"); menuRadar();
+    }
+
+    function menuStore() {
+        if(!currentUser.username || carDistance > 0) { alert("请先登录并呼叫小车！"); return; }
+        let panel = document.getElementById("action-panel");
+        panel.innerHTML = `<h3>🛒 商城</h3>`;
+        let items = { 1: ["Cola", 3, 500], 2: ["Water", 1.5, 250] };
+        for(let id in items) {
+            panel.innerHTML += `<p><b>${items[id][0]}</b> (${items[id][1]}€)<br><button onclick="addToCart('${items[id][0]}', ${items[id][1]}, ${items[id][2]})">加入购物车</button></p>`;
+        }
+        panel.innerHTML += `<button onclick="checkout()" style="background:#ff007f;">去结算区</button><button onclick="resetPanel()">返回</button>`;
+    }
+    function addToCart(n, p, pts) { currentCart[n] = (currentCart[n] || 0) + 1; alert("添加成功！"); }
+    function checkout() {
+        let c = 0, p = 0;
+        for(let n in currentCart) { c += currentCart[n] * 3; p += currentCart[n] * 500; }
+        if(c === 0) return;
+        let method = confirm("确定支付吗？(确定:欧元, 取消:积分)");
+        if(method ? currentUser.walletBalance >= c : currentUser.carbonPoints >= p) {
+            if(method) currentUser.walletBalance -= c; else currentUser.carbonPoints -= p;
+            for(let n in currentCart) currentUser.items.push(n);
+            currentCart = {}; update(); alert("结算成功！"); resetPanel();
+        } else { alert("余额不足！"); }
+    }
+
+    function menuProfile() {
+        let title = currentUser.recycledCount < 5 ? "环保新手" : "社区先锋";
+        let panel = document.getElementById("action-panel");
+        panel.innerHTML = `<h3>📊 个人中心</h3><p>称号: ${title}<br>已回收: ${currentUser.recycledCount}个<br>已购: ${currentUser.items.join(", ") || "无"}</p><button onclick="resetPanel()">返回</button>`;
+    }
+
+    function menuRecycle() {
+        if(carDistance > 0) { alert("请呼叫小车！"); return; }
+        let panel = document.getElementById("action-panel");
+        panel.innerHTML = `<h3>♻️ 投递</h3><button onclick="scan(0.25)">塑料瓶 (+0.25€)</button><button onclick="scan(0.08)">玻璃瓶 (+0.08€)</button><button onclick="resetPanel()">返回</button>`;
+    }
+    function scan(v) {
+        log("[IoT] 正在扫描...");
+        setTimeout(() => { currentUser.walletBalance += v; currentUser.recycledCount++; update(); alert("回收成功！+" + v + "€"); resetPanel(); }, 1000);
+    }
+    function menuLang() { lang = (lang + 1) % 4; document.getElementById("sys-title").innerText = I18N[0][lang]; alert("语言切换为: " + lang); }
+</script>
+</body>
+</html>
